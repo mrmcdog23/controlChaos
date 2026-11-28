@@ -45,7 +45,7 @@ class ConvertLevelSequence(base_ui.WidgetBase):
         """
         ls_name = f"{self.cmb_shot.sequence_name}_{self.cmb_shot.shot_name}_{self.cmb_shot.task_name}"
         new_ls_path = ue.Paths.combine([
-            unreal_constants.CC_LEVEL_DIR,
+            unreal_constants.CC_SEQUENCE_DIR,
             self.cmb_shot.sequence_name,
             self.cmb_shot.shot_name,
             ls_name
@@ -99,7 +99,15 @@ class ConvertLevelSequence(base_ui.WidgetBase):
         # add metadata to the level sequence
         new_ls = ue.load_asset(new_ls_path)
         unreal_utils.apply_metadata(self.cmb_shot.get_data(), new_ls)
+
+        # create anim folder
+        ue_shot_folder = ue.Paths.get_path(new_ls_path)
+        ue_anim_folder = ue.Paths.combine([ue_shot_folder, "Anim"])
+        ue.EditorAssetLibrary.make_directory(ue_anim_folder)
+
+        # sync folder
         ue.EditorAssetLibrary.sync_browser_to_objects([new_ls_path])
+
 
 
 def main():
