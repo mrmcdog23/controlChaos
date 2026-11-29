@@ -2,9 +2,11 @@
 import re
 import os
 import unreal
+import shutil
 from typing import Optional
 from ccgeneral.wizard.pages.progress_page import ProgressPage
 import cccore.utils.file_utils as file_utils
+import ccunreal.utils.unreal_utils as unreal_utils
 
 
 class UEAssetProgressPage(ProgressPage):
@@ -22,13 +24,6 @@ class UEAssetProgressPage(ProgressPage):
             asset_path: Path of the skeletal mesh
             fbx_file_path: The path to export the fbx to
         """
-        mesh = unreal.EditorAssetLibrary.load_asset(asset_path)
-        if isinstance(mesh, unreal.SkeletalMesh):
-            self.data["task_name"] = "rigging"
-
-        if isinstance(mesh, unreal.StaticMesh):
-            self.data["task_name"] = "modeling"
-
         # FBX export settings
         options = unreal.FbxExportOption()
         options.vertex_color = True
@@ -37,7 +32,7 @@ class UEAssetProgressPage(ProgressPage):
 
         # export task settings
         task = unreal.AssetExportTask()
-        task.object = mesh
+        task.object = asset
         task.filename = fbx_file_path     # e.g. "C:/Exports/SK_Hero.fbx"
         task.automated = True             # suppress dialogs
         task.prompt = False
@@ -58,7 +53,19 @@ class UEAssetProgressPage(ProgressPage):
         output_path = temp_json_path.replace(".json", ".txt")
 
         # export the skeletal mesh as an fbx file
-        self.export_skeletal_mesh(asset_path, fbx_file_path)
+        asset = unreal.EditorAssetLibrary.load_asset(asset_path)
+        if isinstance(asset, unreal.SkeletalMesh):
+            self.data["task_name"] = "rigging"
+
+        if isinstance(asset, unreal.StaticMesh):
+            self.data["task_name"] = "modeling"
+
+        fbx_source_file = unreal_utils.get_fbx_source_file(asset)
+        if fbx_source_file:
+            unreal.log_warning(f"Copying {fbx_source_file} -> {fbx_file_path}")
+            shutil.copy(fbx_source_file, fbx_file_path)
+        else:
+            self.export_skeletal_mesh(asset_path, fbx_file_path)
 
         self.data["fbx_file_path"] = fbx_file_path
         file_utils.write_file(temp_json_path, self.data)
@@ -80,4 +87,3 @@ class UEAssetProgressPage(ProgressPage):
 
         # switch back to the original version
         os.environ["APP_VERSION"] = ue_app_version
-

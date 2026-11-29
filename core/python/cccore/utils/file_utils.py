@@ -32,13 +32,17 @@ def join_file_names(*folder_list):
         folder_path_clean: the joined path of names clean
     """
     if isinstance(folder_list[0], list):
+        if not all(isinstance(x, str) for x in folder_list[0]):
+            raise TypeError(f"Path list folders are invalid: {folder_list}")
         folder_path = "/".join(folder_list[0])
-    else:
+
+    elif isinstance(folder_list, tuple):
+        if not all(isinstance(x, str) for x in folder_list):
+            raise TypeError(f"Path tuple folders are invalid: {folder_list}")
         folder_path = os.path.join(*folder_list)
 
-    # check all are valid string value
-    if not all(isinstance(x, str) for x in folder_list):
-        raise TypeError(f"Path join folders are invalid: {folder_list}")
+    else:
+        raise Exception(f"Unsupported list type: {folder_list}")
 
     folder_path_clean = folder_path.replace("\\", "/")
     return folder_path_clean

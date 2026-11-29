@@ -346,6 +346,22 @@ def apply_metadata(metadata_dict, asset, save=True):
         api_wrap.save_asset(asset.get_full_name())
 
 
+def get_fbx_source_file(asset):
+    # type: (ue.Asset) -> Optional[str]
+    """
+    Get the fbx file path from the asset
+
+    Args:
+        asset: From the asset get the fbx path
+    """
+    try:
+        return asset.get_editor_property("asset_import_data").get_first_filename()
+    except Exception:
+        # Property doesn't exist
+        return None
+
+
+
 def unreal_messagebox(title, message, msg_type, buttons=None, parent=None):
     # type: (str, str, str, Optional[list], Optional[QtWidgets]) -> str
     """

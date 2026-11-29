@@ -92,8 +92,9 @@ class CleanupAssetExporter(BaseExporter):
 
         # group and unparent
         joint_grp = cmds.group(root_joint, n=maya_constants.JNT_GRP)
-        joint_grp_world = cmds.parent(joint_grp, w=True)[0]
-        self.groups_list.append(joint_grp_world)
+        if cmds.listRelatives(joint_grp, p=True):
+            joint_grp = cmds.parent(joint_grp, w=True)[0]
+        self.groups_list.append(joint_grp)
 
     def remove_redundant_top_level_nodes(self):
         """
