@@ -27,7 +27,11 @@ class FbxAssetExport(object):
         """
         Set the fbx properties and export
         """
-        select_objects = [maya_constants.GEO_GRP]
+        select_objects = list()
+        potential_geo_groups = [maya_constants.GEO_GRP, "body_grp", "head_grp"]
+        for geo_group in potential_geo_groups:
+            if cmds.objExists(geo_group):
+                select_objects.append(geo_group)
 
         root_joint = maya_utils.get_root_joint()
         if root_joint:

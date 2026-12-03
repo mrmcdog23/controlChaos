@@ -185,3 +185,18 @@ class ShotComboBoxContextPage(ContextPage):
         self.data['comment'] = self.pte_comment.toPlainText()
         self.data["status_name"] = self.cmb_status.currentText()
         return True
+
+
+class MetahumnanContextPage(AssetCmbContextPage):
+    title = "Select Metahuman Context Page"
+    subtitle = "Select the character to publish to"
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+
+    def add_context_labels(self):
+        super().add_context_labels()
+        self.cmb_asset.cmb_asset_build_type.setCurrentText("character")
+        self.cmb_asset.cmb_asset_build_type.setHidden(True)
+        self.cmb_asset.lbl_asset_builds.setHidden(True)
+        self.cmb_asset.cmb_task.setCurrentText("rigging")

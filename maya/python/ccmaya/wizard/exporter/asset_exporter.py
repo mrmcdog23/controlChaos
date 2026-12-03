@@ -122,6 +122,10 @@ class AssetExporter(BaseExporter):
             abc_export_args = " ".join(maya_constants.MESH_ABC_ARGS)
             root = maya_constants.GEO_GRP
 
+        if not cmds.objExists(root):
+            self.logger.warning("No root node exists!")
+            return
+
         # get alembic path from publish path
         abc_path = self.ctx.alembic_file_path
 
