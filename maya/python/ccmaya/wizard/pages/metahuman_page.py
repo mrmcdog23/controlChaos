@@ -76,6 +76,7 @@ class MetahumanPage(BasePublishPage):
         self.data["items_text"] = self.tw_metahuman_files.items_text()
         self.data["source_folder"] = self.browse_metahuman_wdg.file_path
         self.data["import_options"] = import_options
+        self.data["log_prefix"] = "metahuman_publish"
         return True
 
     def isComplete(self):

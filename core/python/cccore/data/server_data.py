@@ -161,7 +161,7 @@ class ProjectData(ServerData):
             relative_path: Full path to the file
         """
         relative_path = f"{self.pipeline_root}/{file_name}"
-        return relative_path
+        return relative_path.replace("\\", "/")
 
     def get_htoa_root(self, houdini_version):
         # type: (str) -> str
