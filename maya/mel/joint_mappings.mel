@@ -1,0 +1,85 @@
+global proc string[] as()
+{
+    string $list[] = {
+        "Root",
+        "Spine1",
+        "Spine2",
+        "Spine3",
+        "Spine4",
+        "Chest",
+        "Scapula",
+        "Shoulder",
+        "Elbow",
+        "Wrist",
+        "IndexFinger0",
+        "IndexFinger1",
+        "IndexFinger2",
+        "IndexFinger3",
+        "MiddleFinger0",
+        "MiddleFinger1",
+        "MiddleFinger2",
+        "MiddleFinger3",
+        "RingFinger0",
+        "RingFinger1",
+        "RingFinger2",
+        "RingFinger3",
+        "PinkyFinger0",
+        "PinkyFinger1",
+        "PinkyFinger2",
+        "PinkyFinger3",
+        "ThumbFinger1",
+        "ThumbFinger2",
+        "ThumbFinger3",
+        "Neck",
+        "Head",
+        "Hip",
+        "Knee",
+        "Ankle",
+        "Toes"
+    };
+
+    return $list;
+}
+
+global proc string[] bs()
+{
+    string $list[] = {
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "spine_04",
+        "spine_05",
+        "clavicle",
+        "upperarm",
+        "lowerarm",
+        "hand",
+        "index_metacarpal",
+        "index_01",
+        "index_02",
+        "index_03",
+        "middle_metacarpal",
+        "middle_01",
+        "middle_02",
+        "middle_03",
+        "ring_metacarpal",
+        "ring_01",
+        "ring_02",
+        "ring_03",
+        "pinky_metacarpal",
+        "pinky_01",
+        "pinky_02",
+        "pinky_03",
+        "thumb_01",
+        "thumb_02",
+        "thumb_03",
+        "neck_01",
+        "head",
+        "thigh",
+        "calf",
+        "foot",
+        "ball"
+    };
+
+    return $list;
+}

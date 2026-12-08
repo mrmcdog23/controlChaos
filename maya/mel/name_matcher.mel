@@ -1,0 +1,572 @@
+//Confirm-dialog helper. When not interactive (no GUI / scripted), the default answer "OK" is returned
+global proc string asNMConfirm (int $interactive, string $title, string $msg, int $hasCancel)
+{
+if (!$interactive)
+	return "OK";
+if ($hasCancel)
+	return `confirmDialog -t $title -m $msg -b "OK" -b "Skip" -b "Cancel" -db "OK"`;
+return `confirmDialog -t $title -m $msg -b "OK" -b "Skip" -db "OK"`;
+}
+
+global proc string[] asNameMatcherCheckArgs (string $bs[], int $sideBeforeName, int $sideUnderScore, string $sideMiddle, string $nameSpaceB, int $interactive)
+{
+int $defaultXform,$plugNr,$firstAlert,$isMetaHuman;
+float $value,$defaultValue;
+float $currentTime=`currentTime -q`;
+float $posA[],$posB[],$m[], $m1[],$m2[];
+string $msg,$otherTopNode,$bResolved,$underS,$b,$obj,$skinCluster,$joint,$dialog,$tg;
+string $nonDefaultXformObjs[],$historyNodes[],$topLevXforms[],$topLevelMeshObjs[];
+string $tempString[],$tempString2[],$tempString3[],$tempString4[],$allReservedNames[],$clashingNames[];
+string $trs[]={"t","r","s"};
+string $xyz[]={"x","y","z"};
+string $reservedNames[]={"Root","Spine1","Spine2","Chest","Scapula","Shoulder","Elbow","Wrist","Cup",
+	"ThumbFinger1","ThumbFinger2","ThumbFinger3","ThumbFinger4",
+	"IndexFinger1","IndexFinger2","IndexFinger3","IndexFinger4",
+	"MiddleFinger1","MiddleFinger2","MiddleFinger3","MiddleFinger4",
+	"RingFinger1","RingFinger2","RingFinger3","RingFinger4",
+	"PinkyFinger1","PinkyFinger2","PinkyFinger3","PinkyFinger4",
+	"Neck","Head","HeadEnd","Eye","EyeEnd","Jaw","JawEnd",
+	"Hip","Knee","Ankle","Toes","ToesEnd"};
+
+for ($i=0;$i<size($reservedNames);$i++)
+	for ($p=0;$p<3;$p++)
+		{
+		if ($p==0) $part="";
+		if ($p==1) $part="Part1";
+		if ($p==2) $part="Part2";
+		$allReservedNames[size($allReservedNames)]=$reservedNames[$i]+$part;
+		}
+
+//find $otherTopNode
+for ($nr=0;$nr<size($bs);$nr++)
+	{
+	$b=$bs[$nr];
+	$bResolved=$b;
+	if ($nameSpaceB!="")
+		$bResolved=$nameSpaceB+":"+$b;
+	$tempString=`ls $bResolved`;
+	if (size($tempString)!=1)
+		continue;
+	$tempString=`ls -l $bResolved`;
+	tokenize $tempString[0] "|" $tempString;
+	if ($tempString[0]!="FitSkeleton")
+		{
+		$otherTopNode=`substitute ($nameSpaceB+":") $tempString[0] ""`;
+		break;
+		}
+	}
+$otherTopNode = "rig";
+//find $otherTopNode. part2, migh require sidePrefix (checking for middle only)
+if ($otherTopNode=="")
+	for ($nr=0;$nr<size($bs);$nr++)
+		{
+		$b=$bs[$nr];
+		$underS="";
+		if ($sideUnderScore)
+			$underS="_";
+		if ($sideBeforeName)
+			$bResolved=$nameSpaceB+":"+$sideMiddle+$underS+$b;
+		else
+			$bResolved=$nameSpaceB+":"+$b+$underS+$sideMiddle;
+		$tempString=`ls $bResolved`;
+		if (size($tempString)!=1)
+			continue;
+		$tempString=`ls -l $bResolved`;
+		tokenize $tempString[0] "|" $tempString;
+//		$otherTopNode="|"+$tempString[0];
+		$otherTopNode=$tempString[0];
+		$otherTopNode=`substitute ($nameSpaceB+":") $tempString[0] ""`;
+		break;
+		}
+if (`gmatch $otherTopNode "NameMatcher:*"`)
+	$otherTopNode=`substitute "NameMatcher:" $otherTopNode ""`;
+
+if ($otherTopNode=="")
+	error ("Unable to find Top-Node of the \"Other\" Skeleton,\n"
+		+"Possible reasones:\n"
+		+"-No joints in the list in the \"joints\" section.\n"
+		+"-None of the joints in the list have unique names, meaning they have same name as other objects in the scene.\n");
+
+//group geo
+$topLevXforms=`ls -as -l`;
+for ($i=0;$i<size($topLevXforms);$i++)
+	{
+	$tempString=`listRelatives -ni -s -f $topLevXforms[$i]`;
+	if ($tempString[0]=="")
+		continue;
+	if (`objectType $tempString[0]`!="mesh")
+		continue;
+	$topLevelMeshObjs[size($topLevelMeshObjs)]=$topLevXforms[$i];
+	}
+if (size($topLevelMeshObjs) && !`objExists geo` && !`objExists Hi`)
+	{
+	$dialog=asNMConfirm($interactive,"Confirm",("Found: "+size($topLevelMeshObjs)+" TopLevel Geomtry objects,\nThese should be grouped as the model.\n"),1);
+	if ($dialog=="Cancel") return {"0",$nameSpaceB,$otherTopNode};
+	if ($dialog=="OK")
+		{
+		createNode -n geo transform;
+		parent $topLevelMeshObjs geo;
+		createDisplayLayer -name Hi;
+//		setAttr Hi.displayType 1;
+		editDisplayLayerMembers -noRecurse Hi geo;
+		select -cl;
+		}
+	}
+
+/*
+//Remove any animation that might be on joints (iclone seem to have test-animation by default)
+//ensure we keep Start-Pose:
+$tempString=`ls -type joint -type blendShape`;
+for ($i=0;$i<size($tempString);$i++)
+	{
+	$tempString2=`listConnections -type animCurve -s 1 -d 0 $tempString[$i]`;
+	for ($y=0;$y<size($tempString2);$y++)
+		$testAnimations[size($testAnimations)]=$tempString2[$y];
+	}
+if (size($testAnimations))
+	{
+	currentTime -1;
+	refresh;
+	$dialog=asNMConfirm($interactive,"Confirm",("Found: "+size($testAnimations)+" AnimationCurves,\nthat are propably test-animation from external skeleton,\nThese should be removed.\n"),1);
+	if ($dialog=="Cancel") return {"0",$nameSpaceB,$otherTopNode};
+	if ($dialog=="OK")
+		{
+		delete $testAnimations;
+		currentTime $currentTime;
+		}
+	}
+*/
+//remove all blendshape anim (iclone seem to have test-animation by default)
+$tempString=`ls -type blendShape`;
+for ($i=0;$i<size($tempString);$i++)
+	{
+	$tempString2=`listConnections -type animCurve -s 1 -d 0 $tempString[$i]`;
+	if (size($tempString2))
+		delete $tempString2;
+	}
+
+for ($i=0;$i<size($allReservedNames);$i++)
+	{
+	if (`objExists $allReservedNames[$i]`)
+		{
+		$tempString=`ls -l $allReservedNames[$i]`;
+		for ($y=0;$y<size($tempString);$y++)
+			{
+			if (`gmatch $tempString[$y] "*FitSkeleton*"`)
+				continue;
+			$clashingNames[size($clashingNames)]=$allReservedNames[$i];
+			}
+		}
+	}
+if (size($clashingNames))
+	{
+	$msg="Clashing Names Detected\n\n"
+			+"Names that AdvancedSkeleton needs to use,\n"
+			+"are detected in the external skeleton.\n\n"
+			+"To proceed, a NameSpace will be added \n"
+			+"to the external skeleton, to avoid the name-clashes\n\n"
+			+"The clashing names are:\n";
+	for ($i=0;$i<size($clashingNames);$i++)
+		{
+		$msg+=$clashingNames[$i]+"\n";
+		if ($i>10)
+			{
+			$msg+="\n..and "+(size($clashingNames)-10)+" more\n";
+			break;
+			}
+		}
+	$dialog=asNMConfirm($interactive,"Confirm",$msg,1);
+	if ($dialog=="Cancel") return {"0",$nameSpaceB,$otherTopNode};
+	if ($dialog=="OK")
+		{
+		//Adding NameSpace to OtherSkeleton
+		if (!`namespace -ex NameMatcher`)
+			namespace -addNamespace NameMatcher;
+		namespace -setNamespace NameMatcher;
+		$tempString=`listRelatives -f -ad -type transform $otherTopNode`;
+		$tempString2=`listRelatives -ad -type transform $otherTopNode`;
+		$tempString[size($tempString)]=$otherTopNode;
+		$tempString2[size($tempString2)]=$otherTopNode;
+		for ($i=0;$i<size($tempString);$i++)
+			{
+			rename $tempString[$i] ("TEMP_"+$tempString2[$i]);
+			rename ("NameMatcher:TEMP_"+$tempString2[$i]) $tempString2[$i];
+			}
+		namespace -setNamespace ":";
+		$nameSpaceB="NameMatcher";
+		//	$otherTopNode="NameMatcher:"+$otherTopNode;
+		}
+	}
+
+//Y-Up
+if (`upAxis -q -ax`=="z")
+	if (asNMConfirm($interactive,"Confirm","Z-Up Axis Settings detected.\nIt is Highly recommended to use Y-Up\nSwitch to Y-Up ?",0)=="OK")
+						upAxis -ax y;
+
+if (`getAttr top.rx`>-89)
+	if (asNMConfirm($interactive,"Confirm","Z-Up Camera Values detected.\n\nSwitch to Y-Up Camera Values ?",0)=="OK")
+		{
+		setAttr top.r   -type float3 -90 0 0;
+		setAttr front.r -type float3 0 0 0;
+		setAttr side.r  -type float3 0 90 0;
+		setAttr persp.r -type float3 -27 45 0;
+		xform -piv 0 0 0 persp;
+		setNamedPanelLayout "Four View";
+		FrameAllInAllViews;
+		}
+
+/*
+if (`objExists head_drv` && `objExists root_drv`)
+	{
+	$isMetaHuman=1;
+	$posA=`xform -q -ws -t head_drv`;
+	if ($posA[2]>$posA[1])
+			if (asNMConfirm($interactive,"Confirm","Rotate character to Y-up ?",0)=="OK")
+				{
+				setAttr root_drv.rx -90;
+				FrameAllInAllViews;
+				if (`objExists headRig_grp`)
+					setAttr headRig_grp.rx -90;
+
+				createNode -n tempTransform transform;
+				setAttr tempTransform.rx -90;
+				$m=`getAttr tempTransform.matrix`;
+				delete tempTransform;
+				$tempString=`ls -type mesh`;
+				for ($i=0;$i<size($tempString);$i++)
+					{
+					if (!`getAttr ($tempString[$i]+".intermediateObject")`)
+						continue;
+					$tempString2=`listRelatives -p $tempString[$i]`;
+					$obj=$tempString2[0];
+					xform -piv 0 0 0 $obj;
+					$skinCluster=`findRelatedSkinCluster $obj`;
+					if ($skinCluster=="")
+						continue; 
+					$tg=`createNode -n asResetTransform transformGeometry`;
+					$tempString2=`listConnections -s 1 -d 0 ($tempString[$i]+".inMesh")`;
+					if ($tempString2[0]!="")
+						continue;
+					$tempString2=`listConnections -s 0 -d 1 -p 1 ($tempString[$i]+".worldMesh")`;
+					connectAttr ($tempString[$i]+".worldMesh") ($tg+".inputGeometry");
+					if ($tempString2[0]=="")
+						continue;
+					connectAttr -f ($tg+".outputGeometry") $tempString2[0];
+					setAttr ($tg+".transform") -type "matrix"
+						$m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12] $m[13] $m[14] $m[15];
+					freezeSkinCluster $skinCluster;
+					}
+				}
+	}
+*/
+if (`objExists CTRL_faceGUIfollowHead`)
+	$isMetaHuman=1;
+
+//"Go to BindPose" (by bindPreMatrix)
+$firstAlert=1;
+if ($nameSpaceB!="" && `objExists ($nameSpaceB+":"+$otherTopNode)`)
+	$otherTopNode=$nameSpaceB+":"+$otherTopNode;
+$tempString=`listRelatives -ad -type joint $otherTopNode`;
+if (`nodeType $otherTopNode`=="joint") $tempString[size($tempString)]=$otherTopNode;
+for ($i=size($tempString)-1;$i>-1;$i--)
+	{
+	if ($isMetaHuman)
+		continue;
+	$joint=$tempString[$i];
+	if (!`attributeExists bindPose $joint`)
+		continue;
+	$m1=`getAttr ($joint+".bindPose")`;
+	if (`size($m1)`!=16)
+		continue;
+	$m2=`getAttr ($joint+".matrix")`;
+	if ($m1[0]!=$m2[0] || $m1[1]!=$m2[1] || $m1[2]!=$m2[2] || $m1[3]!=$m2[3] || $m1[4]!=$m2[4] || $m1[5]!=$m2[5] || $m1[6]!=$m2[6] || $m1[7]!=$m2[7]
+	 || $m1[8]!=$m2[8] || $m1[9]!=$m2[9] || $m1[10]!=$m2[10] || $m1[11]!=$m2[11] || $m1[12]!=$m2[12] || $m1[13]!=$m2[13] || $m1[14]!=$m2[14] || $m1[15]!=$m2[15])
+			{
+			if ($firstAlert)
+				{
+				$dialog=asNMConfirm($interactive,"Confirm","detected joint that are Not in Bind Pose,\n\nReset joints to Bind-Pose ?",1);
+				if ($dialog=="Cancel") return {"0",$nameSpaceB,$otherTopNode};
+				if ($dialog=="Skip")   {$i=0;break;}
+				$firstAlert=0;
+				}
+			xform -ws -m $m1[0] $m1[1] $m1[2] $m1[3] $m1[4] $m1[5] $m1[6] $m1[7] $m1[8] $m1[9] $m1[10] $m1[11] $m1[12] $m1[13] $m1[14] $m1[15] $joint;
+			}
+	}
+refresh;
+/*
+getAttr skinCluster1.bindPreMatrix[0];
+getAttr skinCluster1.matrix[0];
+float $m1[]=`getAttr skinCluster1.bindPreMatrix[0]`
+xform -m $m[0] $m[1] $m[2] $m[3] $m[4] $m[5] $m[6] $m[7] $m[8] $m[9] $m[10] $m[11] $m[12] $m[13] $m[14] $m[15];
+*/
+
+//Detect any Skinned Object with Non-Default Transform, for Freezing. e.g. imported from CC4
+$tempString=`ls -ni -l -type mesh`;
+for ($i=0;$i<size($tempString);$i++)
+	{
+	$tempString2=`listRelatives -p $tempString[$i]`;
+	$obj=$tempString2[0];
+	$skinCluster=`findRelatedSkinCluster $tempString[$i]`;//must use findRelatedSkinCluster and not asGetSkinCluster
+	if ($skinCluster=="")
+		continue;
+	$defaultXform=1;
+	for ($y=0;$y<size($trs);$y++)
+		{
+		if ($y==2) $defaultValue=1;
+		else $defaultValue=0;
+		for ($z=0;$z<size($xyz);$z++)
+			{
+			$value=`getAttr ($obj+"."+$trs[$y]+$xyz[$z])`;
+			if ($value!=$defaultValue)
+				$defaultXform=0;
+			}
+		}
+	if (!$defaultXform)
+		$nonDefaultXformObjs[size($nonDefaultXformObjs)]=$obj;
+	}
+if (size($nonDefaultXformObjs))
+	$dialog=asNMConfirm($interactive,"Reset Transforms ?",(size($nonDefaultXformObjs)+" Skinned Objects with Non Default Transform Values detected.\nReset Transforms ?"),1);
+	if ($dialog=="Cancel") return {"0",$nameSpaceB,$otherTopNode};
+	if ($dialog=="OK")
+		for ($i=0;$i<size($nonDefaultXformObjs);$i++)
+			{
+			$tempString=`listConnections -s 1 -d 0 -type animCurve $nonDefaultXformObjs[$i]`;
+			if (size($tempString))
+				delete $tempString;
+			if (!`referenceQuery -isNodeReferenced $nonDefaultXformObjs[$i]`)
+				asLockAttr $nonDefaultXformObjs[$i] 0 0 0 0;
+			makeIdentity -a 1 -t 1 -r 1 -s 1 $nonDefaultXformObjs[$i];
+			for ($y=0;$y<size($trs);$y++)
+				for ($z=0;$z<size($xyz);$z++)
+					setAttr -l 1 ($nonDefaultXformObjs[$i]+"."+$trs[$y]+$xyz[$z]);
+			$historyNodes=`listHistory -future 0 -leaf 1 -il 1 -pdo 1 $nonDefaultXformObjs[$i]`;
+			for ($y=0;$y<size($historyNodes);$y++)
+				if (`objectType $historyNodes[$y]`=="transformGeometry")
+					rename $historyNodes[$y] asResetTransform;
+			}
+
+print ("// NameMatcher Check completed.\n");
+return {"1",$nameSpaceB,$otherTopNode};
+}
+
+global proc string[] asNameMatcherCheckAndAutoRigFitArgs (string $as[], string $bs[], int $sideBeforeName, int $sideUnderScore, string $sideRight, string $sideLeft, string $sideMiddle, string $nameSpaceB, string $file, int $interactive)
+{
+print "testing...";
+int $isMiddleJoint,$numChilJoInts,$maxNumChildJoints,$numMissing;
+float $scale,$maxY,$maxZ;
+float $pos[];
+string $missing[],$res[];
+string $a,$b,$aLong,$bResolved,$otherTopNode,$underS,$suffix,$part,$longHipToKeep,$baseName,$finger,$tPoseTarget,$upAxisDirection;
+string $templateMaFile="C:/Users/joele/Documents/maya/scripts/skeleton/AdvancedSkeletonFiles/nameMatchers/MetaHuman.ma";
+print $templateMaFile;
+string $tempString[],$tempString2[],$tempString3[],$tempString4[],$tempString5[],$fitJoints[],$placedJoints[];
+string $fingers[]={"Thumb","Index","Middle","Ring","Pinky"};
+
+
+$res=`asNameMatcherCheckArgs $bs $sideBeforeName $sideUnderScore $sideMiddle $nameSpaceB $interactive`;
+if ($res[0]!="1")
+	return {"0",$nameSpaceB,$otherTopNode};
+$nameSpaceB=$res[1];
+$otherTopNode=$res[2];
+
+$upAxisDirection=`upAxis -q -ax`;//run here as this could have changed within above `asNameMatcherCheck` proc
+if ($nameSpaceB!="" && `objExists ($nameSpaceB+":"+$otherTopNode)`)
+	$otherTopNode=$nameSpaceB+":"+$otherTopNode;
+
+//remove existing FitSkeleton
+if (`objExists |FitSkeleton`)
+	delete |FitSkeleton;
+
+//resolve Daz non-unique names
+$longHipToKeep="hip";
+$tempString=`ls hip`;
+if (size($tempString)>1)
+	{
+	warning "Found multiple objects called \"hip\", this is probably a export from DAZ, now attemting to merge all the DAZ skeletons..";
+	for ($i=0;$i<size($tempString);$i++)
+		{
+		$tempString2=`listRelatives -ad -c $tempString[$i]`;
+		$numChilJoints=size($tempString2);
+		if ($numChilJoints>$maxNumChildJoints)
+			{
+			$longHipToKeep=$tempString[$i];
+			$maxNumChildJoints=$numChilJoints;
+			}
+		}
+	}
+//rename to unique names
+for ($i=0;$i<size($tempString);$i++)
+	{
+	if ($tempString[$i]==$longHipToKeep)
+		continue;
+	$tempString2=`listRelatives -p $tempString[$i]`;
+	$baseName=$tempString2[0];
+	$tempString2=`listRelatives -ad -c -f $baseName`;
+	$tempString3=`listRelatives -ad -c $baseName`;
+	$tempString4=`listRelatives -ad -c -f $longHipToKeep`;
+	$tempString5=`listRelatives -ad -c $longHipToKeep`;
+	for ($y=0;$y<size($tempString2);$y++)
+		{
+		rename $tempString2[$y] ($baseName+"_"+$tempString3[$y]);
+		for ($z=0;$z<size($tempString5);$z++)//constraint to `keepJoint`
+			if ($tempString5[$z]==$tempString3[$y])
+				{
+				parentConstraint $tempString4[$z] ($baseName+"_"+$tempString3[$y]);
+				scaleConstraint $tempString4[$z] ($baseName+"_"+$tempString3[$y]);
+				}
+		}
+	}
+
+//turning Off "segmentScaleCompensate" for all joints, for better scale behaviour
+$tempString=`ls -type joint`;
+for ($i=0;$i<size($tempString);$i++)
+	setAttr ($tempString[$i]+".segmentScaleCompensate") 0;
+
+
+
+if (!`optionMenu -q -ex asFitFiles`)
+	AdvancedSkeleton;
+
+//if a .ma file matching the templateName exists, we assume this to be used as FitSkeleton
+createNode -n FitSkeletonNameMatcherImporting transform;
+if (`file -q -ex $templateMaFile`)
+	{
+	print ("// Detected custom FitSkeleton for NameMatcher template, using this instead of default biped. (\""+$templateMaFile+"\")\n");
+	createNode -n FitSkeletonOverride transform;
+	addAttr -ln fitSkeletonFile -dt "string" FitSkeletonOverride;
+	setAttr -type "string" FitSkeletonOverride.fitSkeletonFile $templateMaFile;
+	asFitSkeletonImport;
+	delete FitSkeletonOverride;
+	if (`attributeExists fitSkeletonTemplate FitSkeleton`)
+		setAttr -type "string" FitSkeleton.fitSkeletonTemplate `basenameEx $templateMaFile`;
+	}
+else
+	{
+	if (`optionMenu -q -ex asFitFiles`) optionMenu -e -v "biped.ma" asFitFiles;
+	asFitSkeletonImport;
+	}
+delete FitSkeletonNameMatcherImporting;
+
+//Overall scale
+$tempString=`listRelatives -f -ad -type transform $otherTopNode`;
+for ($y=0;$y<size($tempString);$y++)
+	{
+	$pos=`xform -q -ws -t $tempString[$y]`;
+	if ($pos[1]>$maxY)
+		$maxY=$pos[1];
+	if ($pos[2]>$maxZ)
+		$maxZ=$pos[2];
+	}
+if ($upAxisDirection=="z")
+	$scale=$maxZ/17.0;
+else
+	$scale=$maxY/17.0;
+setAttr FitSkeleton.s -type float3 $scale $scale $scale;
+
+for ($nr=0;$nr<size($as);$nr++)
+	{
+	$a=$as[$nr];
+	$b=$bs[$nr];
+
+	if (!`objExists $a`)
+		{
+		if (!`gmatch $a "*Part[0-9]*"`)//Missing *Part* joints is OK for `Fitting`, still gets used in `Constraint`
+			warning ("AdvancedSkeleton FitJoint \""+$a+"\" not found");
+		continue;
+		}
+
+	//find $aLong
+	$fitJoints=`listRelatives -ad -type joint FitSkeleton`;
+	$tempString=`listRelatives -fullPath -ad -type joint FitSkeleton`;
+	for ($i=0;$i<size($fitJoints);$i++)
+		if ($fitJoints[$i]==$a)
+			$aLong=$tempString[$i];
+
+	$isMiddleJoint=1;
+	$pos=`xform -q -ws -t $aLong`;
+	if ($pos[0]>0.001 || $pos[0]<-0.001)
+		$isMiddleJoint=0;
+
+	//find $bResolved
+	$underS="";
+	if ($sideUnderScore)
+		$underS="_";
+	if ($isMiddleJoint && $sideMiddle=="")//special case, no middleSuffix, so no underscore
+		$underS="";
+
+	if ($sideBeforeName)
+		{
+		if ($isMiddleJoint) $bResolved=$sideMiddle+$underS+$b;
+		else 								$bResolved=$sideRight+$underS+$b;
+		}
+	else
+		{
+		if ($isMiddleJoint) $bResolved=$b+$underS+$sideMiddle;
+		else 								$bResolved=$b+$underS+$sideRight;
+		}
+
+	if ($nameSpaceB!="")
+		$bResolved=$nameSpaceB+":"+$bResolved;
+
+	if (!`objExists $bResolved`)
+		{
+		warning ("Other Joint \""+$bResolved+"\" not found");
+		$missing[size($missing)]=(""+($nr+1));//1-based index into the joint list
+		$numMissing++;
+		continue;
+		}
+
+	$pos=`xform -q -ws -t $bResolved`;
+	xform -ws -t $pos[0] $pos[1] $pos[2] $aLong;
+	$placedJoints[size($placedJoints)]=$a;
+	}
+
+asFitModeManualUpdate;
+
+//Finger endjoints likly not present in imported skeleton, so resetting .jo for previous joint
+for ($y=0;$y<size($fingers);$y++)
+	for ($i=1;$i<5;$i++)
+		{
+		$fingerJoint=$fingers[$y]+"Finger"+$i;
+		if (!`stringArrayCount $fingerJoint $placedJoints`)
+			{
+			$tempString=`listRelatives -p $fingerJoint`;
+			setAttr ($tempString[0]+".jointOrient") -type float3 0 0 0;
+			}
+		}
+
+select FitSkeleton;
+$res={"1",$nameSpaceB,$otherTopNode};
+return stringArrayCatenate($res,$missing);
+}
+
+
+global proc run_name_matcher()
+{
+
+string $as[] = `as`;
+string $bs[] = `bs`;
+
+
+// 3. Call it
+string $res[] = asNameMatcherCheckAndAutoRigFitArgs(
+    $as, $bs,
+    0,           // $sideBeforeName  (1 = side prefix, 0 = suffix)
+    1,           // $sideUnderScore  (1 = "thigh_l", 0 = "thighl")
+    "r", "l", "", // $sideRight, $sideLeft, $sideMiddle
+    "",          // $nameSpaceB  (namespace of your skeleton, or "")
+    "biped",     // $file  (template name from AdvancedSkeletonFiles/nameMatchers, without .ma)
+    1);          // $interactive  (1 = show dialogs, 0 = auto-answer OK)
+
+// 4. Read the result
+if ($res[0] == "1")
+    print ("Done. Namespace: " + $res[1] + ", top node: " + $res[2] + "\n");
+else
+    print "Cancelled.\n";
+
+for ($i = 3; $i < size($res); $i++)
+    {
+    int $idx = $res[$i];   // 1-based index into $bs
+    warning ("Not found: " + $bs[$idx - 1]);
+    }
+};

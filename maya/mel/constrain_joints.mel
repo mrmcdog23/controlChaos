@@ -1,0 +1,98 @@
+global proc asLockAttr (string $object, int $trans, int $rot, int $scale, int $vis)
+{
+string $XYZ[]={"X","Y","Z"};
+
+for ($z=0;$z<size($XYZ);$z++)
+	{
+	setAttr -l $trans -k (!$trans) ($object+".translate"+$XYZ[$z]);
+	setAttr -l $rot -k (!$rot) ($object+".rotate"+$XYZ[$z]);
+	setAttr -l $scale -k (!$scale) ($object+".scale"+$XYZ[$z]);
+	}
+setAttr -l $vis -k (!$vis) ($object+".v");
+
+//in case of UnLock, also unlock the double3 type attrs, as these can have been locked by user
+if (!$trans) setAttr -l $trans -k 0 ($object+".translate");
+if (!$rot)   setAttr -l $rot   -k 0 ($object+".rotate");
+if (!$scale) setAttr -l $scale -k 0 ($object+".scale");
+}
+
+global proc constrain_joints_mappings()
+{
+    string $sideLeft = "l";
+    string $sideMiddle = "";
+    string $as[] = `as`;
+    string $bs[] = `bs`;
+    string $sideRight = "r";
+    string $sideLeft = "l";
+    int $sideUnderScore = 1;
+    int $sideBeforeName = 0;
+    string $nameSpaceA = "";
+    string $nameSpaceB = "";
+
+    string $deformJoints[]=`listRelatives -type joint -ad ("DeformationSystem")`;
+    for ($i=0;$i<size($deformJoints);$i++)
+    {
+    $target="";                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        if ($sideUnderScore) $underS="_";
+    $numChar=size($deformJoints[$i]);
+    for ($y=0;$y<size($as);$y++)
+        if (`substring $deformJoints[$i] 1 ($numChar-2)`==$nameSpaceA+$as[$y])
+            {
+            if (`gmatch $deformJoints[$i] "*_R"`)
+                {
+                $side="_R";
+                if ($sideBeforeName)
+                    $target=$sideRight+$underS+$bs[$y];
+                else
+                    $target=$bs[$y]+$underS+$sideRight;
+                }
+            if (`gmatch $deformJoints[$i] "*_L"`)
+                {
+                $side="_L";
+                if ($sideBeforeName)
+                    $target=$sideLeft+$underS+$bs[$y];
+                else
+                    $target=$bs[$y]+$underS+$sideLeft;
+                }
+            if (`gmatch $deformJoints[$i] "*_M"`)
+                {
+                $side="_M";
+                if ($sideMiddle=="")//special case, no middleSuffix, so no underscore
+                    $underS="";
+                if ($sideBeforeName)
+                    $target=$sideMiddle+$underS+$bs[$y];
+                else
+                    $target=$bs[$y]+$underS+$sideMiddle;
+                }
+            if ($nameSpaceB!="")
+                $target=$nameSpaceB+":"+$target;
+            }
+    if ($target=="")
+        continue;
+
+    if ($sideUnderScore) $underS="_";
+    $numChar=size($deformJoints[$i]);
+
+    print ($deformJoints[$i]+" -> "+$target+"\n");
+    if (!`objExists $target`)
+        {
+        warning ("Expected targetJoint:\""+$target+"\" not found, skipping this.");
+        continue;
+        }
+
+        //some packages makes locked or limited atrributes, so open up these first
+        transformLimits -erx 0 0 -ery 0 0 -erz 0 0 -etx 0 0 -ety 0 0 -etz 0 0 -esx 0 0 -esy 0 0 -esz 0 0 $target;
+        if (!`referenceQuery -isNodeReferenced $target`)
+            asLockAttr $target 0 0 0 0;
+
+            select $target;
+            if (`objExists ($target+"_parentConstraint1")`) delete ($target+"_parentConstraint1");
+            if (`objExists ($target+"_pointConstraint1")`) delete ($target+"_pointConstraint1");
+            if (`objExists ($target+"_orientConstraint1")`) delete ($target+"_orientConstraint1");
+            if (`objExists ($target+"_scaleConstraint1")`) delete ($target+"_scaleConstraint1");
+                {
+                pointConstraint -mo $deformJoints[$i] $target;
+                orientConstraint -mo $deformJoints[$i] $target;
+                scaleConstraint -mo $deformJoints[$i] $target;//sometime mixamo character have non-1 scaled joints
+                }
+            }
+        }

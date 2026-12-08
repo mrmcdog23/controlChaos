@@ -5,6 +5,7 @@ from cccore.utils import file_utils
 from ccgeneral.wizard.pages.base_page import BasePublishPage
 from ccgeneral.widgets.line_browser import LineBrowser
 from ccgeneral.widgets.tree_widget import CCTreeWidget
+import ccmaya.utils.analyse_shelves as analyse_shelves
 
 
 class MetahumanPage(BasePublishPage):
@@ -76,6 +77,8 @@ class MetahumanPage(BasePublishPage):
         self.data["items_text"] = self.tw_metahuman_files.items_text()
         self.data["source_folder"] = self.browse_metahuman_wdg.file_path
         self.data["import_options"] = import_options
+        self.data["log_prefix"] = "metahuman_publish"
+        self.data["advanced_skeleton_dir"] = analyse_shelves.get_advanced_skeleton()
         return True
 
     def isComplete(self):
