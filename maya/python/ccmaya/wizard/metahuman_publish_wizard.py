@@ -3,17 +3,17 @@ import maya.cmds as cmds
 import ccmaya.utils.maya_utils as maya_utils
 import ccmaya.wizard.exporter.metahuman_exporter as metahuman_exporter
 from ccgeneral.wizard.pages.complete_page import CompletePage
-from ccgeneral.wizard.pages.context_page import MetahumnanContextPage
+from ccgeneral.wizard.pages.context_page import MetahumanContextPage
 from ccmaya.wizard.pages.maya_progress_page import MayaProgressPage
 from ccmaya.wizard.maya_base_wizard import MayaBaseWizard
-from ccmaya.wizard.pages.metahuman_page import MetahumanPage
+from ccgeneral.wizard.pages.metahuman_page import MetahumanPage
 
 
-class AssetWizard(MayaBaseWizard):
+class MetahumanPublishWizard(MayaBaseWizard):
     title = "Asset Publisher"
 
     def __init__(self, parent=None):
-        super(AssetWizard, self).__init__(parent)
+        super(MetahumanPublishWizard, self).__init__(parent)
         self.exporter = metahuman_exporter.MetahumanExporter()
 
     @staticmethod
@@ -32,7 +32,7 @@ class AssetWizard(MayaBaseWizard):
         """
         pages = [
             MetahumanPage,
-            MetahumnanContextPage,
+            MetahumanContextPage,
             MayaProgressPage,
             CompletePage
         ]
@@ -43,4 +43,4 @@ def main():
     """
     Launch the asset publish wizard
     """
-    maya_utils.launch_wizard(AssetWizard)
+    maya_utils.launch_wizard(MetahumanPublishWizard)

@@ -1,6 +1,8 @@
 import sys
+#sys.path.append("C:/Users/joele/Documents/maya/modules/MetaHumanForMaya/lib/mh_character_assembler/1.13.4")
 import maya.mel as mel
-import mh_character_assembler
+import os
+print (os.environ["MAYA_MODULE_PATH"])
 import cccore.utils.file_utils as file_utils
 import cccore.data.server_data as server_data
 from ccmaya.wizard.exporter.asset_exporter import AssetExporter
@@ -35,6 +37,8 @@ class MetahumanExporter(AssetExporter):
         self.logger.info(f"Import options: {import_options}")
 
         # create the metahuman
+        import mh_character_assembler
+        print (mh_character_assembler)
         char_import_inst = mh_character_assembler.importer.CharacterImporter()
         char_import_inst.execute(selected_character, import_options)
 

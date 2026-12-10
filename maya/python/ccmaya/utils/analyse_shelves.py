@@ -85,5 +85,6 @@ def get_advanced_skeleton():
                 continue
             if label == "AdvancedSkeleton":
                 return os.path.dirname(code.split('"')[1])
+    return str()
 
 

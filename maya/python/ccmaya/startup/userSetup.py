@@ -7,6 +7,7 @@ import cccore.data.server_data as server_data
 import ccmaya.startup.maya_menu as maya_menu
 import ccmaya.maya_constants as maya_constants
 import cccore.core_constants as core_constants
+import ccmaya.utils.analyse_shelves as analyse_shelves
 
 
 START = core_constants.DEFAULT_START_FRAME
@@ -83,6 +84,18 @@ def create_callbacks():
     callbacks.initialize_callbacks()
 
 
+def set_advanced_skeleton_path():
+    """
+    Store the advanced skeleton path in the qsettings
+    """
+    if cmds.about(batch=True):
+        return
+    from CCPySide import QtCore
+    settings = QtCore.QSettings("cc", "settings")
+    advanced_skeleton_dir = analyse_shelves.get_advanced_skeleton()
+    settings.setValue("advanced_skeleton_dir", advanced_skeleton_dir)
+
+
 def main():
     """
     Add all Control Chaos relevant ui and buttons
@@ -105,6 +118,7 @@ def main():
     create_callbacks()
     create_context_buttons()
     set_frames_per_second()
+    set_advanced_skeleton_path()
 
 
 mutils.executeDeferred(main)

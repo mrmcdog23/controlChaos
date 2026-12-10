@@ -187,7 +187,7 @@ class ShotComboBoxContextPage(ContextPage):
         return True
 
 
-class MetahumnanContextPage(AssetCmbContextPage):
+class MetahumanContextPage(AssetCmbContextPage):
     title = "Select Metahuman Context Page"
     subtitle = "Select the character to publish to"
 

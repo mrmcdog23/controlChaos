@@ -2,11 +2,14 @@
 import maya.cmds as cmds
 import maya.OpenMayaUI as OpenMayaUI
 from typing import Optional, Any
-from CCPySide import QtWidgets, shiboken
+try:
+    from CCPySide import QtWidgets, shiboken
+    import cccore.utils.ui_utils as ui_utils
+except ImportError:
+    pass
 import cccore.utils.cc_logging as cc_logging
 import ccmaya.maya_constants as maya_constants
 import ccmaya.asset.scene_asset as scene_asset
-import cccore.utils.ui_utils as ui_utils
 import cccore.file_env.ctx_constants as ctx_constants
 
 

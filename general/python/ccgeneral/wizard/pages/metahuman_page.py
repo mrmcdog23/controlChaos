@@ -1,11 +1,10 @@
 """ Create and publish the metahuman """
 import os
-from CCPySide import QtWidgets
+from CCPySide import QtWidgets, QtCore
 from cccore.utils import file_utils
 from ccgeneral.wizard.pages.base_page import BasePublishPage
 from ccgeneral.widgets.line_browser import LineBrowser
 from ccgeneral.widgets.tree_widget import CCTreeWidget
-import ccmaya.utils.analyse_shelves as analyse_shelves
 
 
 class MetahumanPage(BasePublishPage):
@@ -74,11 +73,13 @@ class MetahumanPage(BasePublishPage):
             "combine_skeletons": self.chk_combine_skeletons.isChecked(),
             "scene_orientation": self.cmb_up_axis.currentText()
         }
+        settings = QtCore.QSettings("cc", "settings")
+
         self.data["items_text"] = self.tw_metahuman_files.items_text()
         self.data["source_folder"] = self.browse_metahuman_wdg.file_path
         self.data["import_options"] = import_options
         self.data["log_prefix"] = "metahuman_publish"
-        self.data["advanced_skeleton_dir"] = analyse_shelves.get_advanced_skeleton()
+        self.data["advanced_skeleton_dir"] = settings.value("advanced_skeleton_dir")
         return True
 
     def isComplete(self):
