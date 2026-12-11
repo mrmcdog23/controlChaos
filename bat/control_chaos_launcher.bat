@@ -15,23 +15,25 @@ echo Launching Control Chaos launcher...
 
 set CURRENT_ROOT=%~dp0
 set "PIPELINE_ROOT=%CURRENT_ROOT:~0,-5%"
-for %%I in ("%PIPELINE_ROOT%") do set ROOT_DIR=%%~dpI
 echo Pipeline root: %PIPELINE_ROOT%
 
 
 if /i "%CURRENT_ROOT:~0,2%"=="Z:" (
-    echo "Root starts with Z:"
+    echo Root starts with Z so no update
+    set "ROOT_DIR=Z:/"
+) else (
+    for %%I in ("%PIPELINE_ROOT%") do set ROOT_DIR=%%~dpI
+    echo Root does not start with Z:
     if "%USERNAME%"=="joele" (
-        echo "Dev mode so no update"
+        echo Dev mode so no update
     ) else (
-        call %PIPELINE_ROOT%\bat\git_update.bat
-        )
-    ) else (
-    echo "Root does not start with Z:"
+        call "%PIPELINE_ROOT%\bat\git_update.bat"
     )
+)
+set SITE_PACKAGES=%ROOT_DIR%virtual_env\python311\Lib\site-packages
+echo %SITE_PACKAGES%
 
-
-set PYTHONPATH=%PYTHONPATH%;%ROOT_DIR%virtual_env\python311\Lib\site-packages
+set PYTHONPATH=%PYTHONPATH%;%SITE_PACKAGES%
 set PYTHONPATH=%PYTHONPATH%;%PIPELINE_ROOT%\core\python
 set PYTHONPATH=%PYTHONPATH%;%PIPELINE_ROOT%\general\python
 set PYTHONPATH=%PYTHONPATH%;%PIPELINE_ROOT%\ftrack\python
