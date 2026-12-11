@@ -37,6 +37,7 @@ class MetahumanExporter(AssetExporter):
         self.logger.info(f"Import options: {import_options}")
 
         # create the metahuman
+        import mh_character_assembler
         char_import_inst = mh_character_assembler.importer.CharacterImporter()
         char_import_inst.execute(selected_character, import_options)
 

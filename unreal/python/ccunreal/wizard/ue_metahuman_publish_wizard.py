@@ -5,8 +5,7 @@ import ccunreal.utils.unreal_utils as unreal_utils
 from ccgeneral.wizard.pages.context_page import MetahumanContextPage
 from ccgeneral.wizard.pages.metahuman_page import MetahumanPage
 from ccunreal.wizard.pages.ue_metahuman_progress_page import UEMetahumanProgressPage
-#from ccunreal.wizard.pages.metahuman_complete_page import MetahumanCompletePage
-from ccgeneral.wizard.pages.complete_page import CompletePage
+from ccunreal.wizard.pages.metahuman_complete_page import MetahumanCompletePage
 
 
 class UEMetahumanPublishWizard(base_wizard.BaseWizard):
@@ -28,7 +27,7 @@ class UEMetahumanPublishWizard(base_wizard.BaseWizard):
             MetahumanPage,
             MetahumanContextPage,
             UEMetahumanProgressPage,
-            CompletePage
+            MetahumanCompletePage
         ]
         return pages
 
