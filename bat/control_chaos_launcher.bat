@@ -19,11 +19,16 @@ for %%I in ("%PIPELINE_ROOT%") do set ROOT_DIR=%%~dpI
 echo Pipeline root: %PIPELINE_ROOT%
 
 
-if "%USERNAME%"=="joele" (
-    echo "Dev mode so no update"
-) else (
-    call %PIPELINE_ROOT%\bat\git_update.bat
-)
+if /i "%CURRENT_ROOT:~0,2%"=="Z:" (
+    echo "Root starts with Z:"
+    if "%USERNAME%"=="joele" (
+        echo "Dev mode so no update"
+    ) else (
+        call %PIPELINE_ROOT%\bat\git_update.bat
+        )
+    ) else (
+    echo "Root does not start with Z:"
+    )
 
 
 set PYTHONPATH=%PYTHONPATH%;%ROOT_DIR%virtual_env\python311\Lib\site-packages
