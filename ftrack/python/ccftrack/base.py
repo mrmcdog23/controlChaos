@@ -202,7 +202,8 @@ class FtBase(object):
         query = "select name, full_name from Project"
         all_projects = self.session.query(query).all()
         for project in all_projects:
-            project_code_to_name_dict[project["name"]] = project["full_name"]
+            if project["status"] == "active":
+                project_code_to_name_dict[project["name"]] = project["full_name"]
         return project_code_to_name_dict
 
     @property

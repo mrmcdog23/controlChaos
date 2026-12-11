@@ -64,6 +64,9 @@ def main():
     command = "import ccunreal.wizard.ue_asset_publish_wizard as uapw;uapw.main()"
     create_command(asset_menu, "Asset Publisher", command)
 
+    command = "import ccunreal.wizard.ue_metahuman_publish_wizard as umpw;umpw.main()"
+    create_command(asset_menu, "Metahuman Publisher", command)
+
     # shot creator
     command = "import ccunreal.utils.launch_creators as lc;lc.launch_asset_creator()"
     create_command(asset_menu, "Asset Creator", command)
