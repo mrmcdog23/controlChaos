@@ -11,6 +11,8 @@ import ccftrack.base as base
 import ccftrack.shot as shot
 import ccftrack.asset as asset
 from CCPySide import QtWidgets, QtCore, QtGui
+
+from cccore.utils import file_utils
 from ccgeneral.widgets.line_browser import LineBrowser
 
 
@@ -19,6 +21,11 @@ DESELECTED_COLOUR = "rgb(20, 20, 20)"
 FRAME_STYLE = "background-color: {0};border: 1px solid rgb(255, 85, 0);"
 DOUBLE_CLICK = "background-color: rgb(50, 50, 250);border: 1px solid rgb(255, 255, 255);"
 WRAPPER_PATH = "{0}/wrapper.py"
+
+# pipeline types
+STABLE = "stable"
+LOCAL = "local"
+PIPELINE_TYPES = [LOCAL, STABLE]
 
 
 class AppToolWidget(base_ui.WidgetBase):
@@ -101,6 +108,7 @@ class ControlChaosLauncher(base_ui.StandaloneWindowBase):
         self.create_layout()
         self.populate_apps_and_tools()
         self.populate_projects()
+        self.populate_pipeline_types()
         self.load_from_settings()
         self.update_project_data()
         self.connect_signals()
@@ -199,6 +207,14 @@ class ControlChaosLauncher(base_ui.StandaloneWindowBase):
             self.cmb_project.addItem(project_name, project_code)
             project_names_list.append(project_name)
         self.create_completer(self.cmb_project, items_list=project_names_list)
+
+    def populate_pipeline_types(self):
+        """
+        Populate pipeline types
+        """
+        self.cmb_pipeline_type.addItems(PIPELINE_TYPES)
+        icons_list = list(pipe_type.lower() for pipe_type in PIPELINE_TYPES)
+        self.add_icons_to_combo(self.cmb_pipeline_type, icons_list)
 
     def create_app_tool_list(self, app_tool_list):
         """
@@ -386,6 +402,23 @@ class ControlChaosLauncher(base_ui.StandaloneWindowBase):
         self.ui_settings.setValue("project_roots", roots_dict)
         return project_root
 
+    def get_pipeline_root(self):
+        # type: () -> str
+        """
+        Get the selected pipeline root
+
+        Returns:
+            pipeline_root: Selected pipeline root
+        """
+        pipeline_type = self.cmb_pipeline_type.currentText()
+        if pipeline_type == LOCAL:
+            pipeline_root = file_utils.join_file_names(
+                os.environ['USERPROFILE'], "Documents", "Code", "controlChaos")
+
+        elif pipeline_type == STABLE:
+            pipeline_root = self.server_data.stable_root
+        return pipeline_root
+
     def launch_selected(self):
         """
         Launch the selected application or tool
@@ -413,12 +446,15 @@ class ControlChaosLauncher(base_ui.StandaloneWindowBase):
         selected_app = self.get_selected_app()
         directory = os.path.dirname(__file__)
         launch_wrapper = WRAPPER_PATH.format(directory)
+        pipeline_root = self.get_pipeline_root()
+        self.logger.info(f"Pipeline root: {pipeline_root}")
 
         # create arg list
         cmd_list = [
             core_constants.PYTHON_EXE,
             launch_wrapper,
             selected_app.class_name,
+            pipeline_root,
             project_code,
             project_root,
             use_version

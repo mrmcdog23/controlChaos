@@ -101,6 +101,7 @@ class ServerData(ReadData):
         self.api_key = self.data["api_key"]
         self.ftrack_url = self.data["ftrack_url"]
         self.api_user = self.data["api_user"]
+        self.stable_root = self.data["stable_root"]
 
 
 class ProjectData(ServerData):

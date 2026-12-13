@@ -18,6 +18,7 @@ class BaseEntity(object):
         self.cmd_list = list()
         self.python_paths = list()
         self.project_data = None
+        self.pipeline_root = None
         self.project_root = None
         self.project_code = None
         self.display_name = None
@@ -31,16 +32,11 @@ class BaseEntity(object):
         return "311"
 
     @property
-    def pipeline_root(self):
-        # type: () -> str
-        """ Python version to use to add site packages """
-        return os.environ["PIPELINE_ROOT"].replace("\\", "/")
-
-    @property
     def root_dir(self):
         # type: () -> str
         """ Python version to use to add site packages """
-        return os.environ["ROOT_DIR"].replace("\\", "/")
+        root_dir = os.path.dirname(os.environ["PIPELINE_ROOT"])
+        return root_dir.replace("\\", "/")
 
     @staticmethod
     def join_file_names(*folder_list):
@@ -65,7 +61,7 @@ class BaseEntity(object):
         """
         Add the site packages to the python path
         """
-        site_packages_fmt = "{0}virtual_env/python{1}/Lib/site-packages"
+        site_packages_fmt = "{0}/virtual_env/python{1}/Lib/site-packages"
         site_packages = site_packages_fmt.format(self.root_dir, self.python_version)
 
         logging.info(f"Adding {site_packages}")
@@ -103,6 +99,7 @@ class BaseEntity(object):
         Set the base environment variables
         """
         logging.info("Setting core variables...")
+        os.environ["PIPELINE_ROOT"] = self.pipeline_root
         os.environ["PROJECT_CODE"] = self.project_code
         os.environ["PROJECT_ROOT"] = self.project_root
         os.environ["APP_VERSION"] = self.use_version
@@ -338,19 +335,6 @@ class HoudiniApp(BaseApp):
 
         self.hou_install = "/opt/Houdini"
         self.launch_path = "C:/Program Files/Side Effects Software/Houdini {version}/bin/houdini.exe"
-
-    '''
-    @property
-    def python_version(self):
-        # type: () -> str
-        """
-        Python version to use to add site packages
-        """
-        project_data = server_data.ProjectData()
-        houdini_py_mappings = project_data.get("houdini_py_mappings")
-        houdini_py_version = houdini_py_mappings[self.app_version]
-        return str(houdini_py_version)
-    '''
 
     def make_command_list(self):
         """
