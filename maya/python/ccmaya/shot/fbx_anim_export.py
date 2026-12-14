@@ -58,12 +58,19 @@ class FbxAnimExport(object):
                 self.logger.info(f"No geo group found on {namespace}")
                 continue
 
+            # get the geo group as a list
+            geo_grp = scene_asset_inst.geo_grp
+            if isinstance(geo_grp, str):
+                geo_grp_list = [geo_grp]
+            else:
+                geo_grp_list = geo_grp
+
             # check the root joint exists on the asset
             root_joint = scene_asset_inst.root_joint
             if not root_joint:
-                self.logger.error(f"Not root joint found for {namespace}")
-                self.namespace_to_objects[namespace] = [scene_asset_inst.geo_grp]
-                continue
+                self.logger.error(f"No root joint found for {namespace}. "
+                                  f"Selecting geo groups instead")
+                self.namespace_to_objects[namespace] = geo_grp_list
 
             # import if referenced object
             is_referenced = cmds.referenceQuery(root_joint, inr=True)
@@ -84,7 +91,8 @@ class FbxAnimExport(object):
             self.objects_to_bake.append(new_root_joint)
 
             # add the geo group and joint root to the list
-            self.namespace_to_objects[namespace] = [new_root_joint, scene_asset_inst.geo_grp]
+            geo_grp_list.append(new_root_joint)
+            self.namespace_to_objects[namespace] = geo_grp_list
 
     def add_camera_for_bake(self):
         """
@@ -134,7 +142,9 @@ class FbxAnimExport(object):
             self.logger.info(f"No fbx elements for namespace {namespace}")
             return
 
+        self.logger.info(f"Selecting object: {objects_to_select}")
         cmds.select(objects_to_select)
+
         self.logger.info(f"FBX frame range: {self.start}-{self.end} - {namespace}")
 
         # get export path and directory

@@ -2,7 +2,6 @@
 import os
 import sys
 import maya.cmds as cmds
-import maya.mel as mel
 import cccore.utils.file_utils as file_utils
 import ccmaya.maya_constants as maya_constants
 import ccmaya.asset.scene_asset as scene_asset
@@ -37,7 +36,7 @@ class ShotExporter(BaseExporter):
         """
         self.set_export_data()
         self.cache_alembic_files()
-        self.cache_usd_files()
+        #self.cache_usd_files()
         self.cache_fbx_files()
         self.write_metadata()
         self.publish_shot()
@@ -175,12 +174,17 @@ class ShotExporter(BaseExporter):
         self.logger.info(f"Alembic path: {abc_path}")
 
         self.logger.info("Build alembic export args...")
+
+        root = scene_asset_inst.export_grp
+        if len(root) == 2:
+            root = f"{root[0]} -root {root[1]}"
+
         abc_args = maya_constants.JOB_ARGS_FORMAT.format(
             step=1,
             start=self.start_frame,
             end=self.end_frame,
             args=scene_asset_inst.abc_export_args,
-            root=scene_asset_inst.export_grp,
+            root=root,
             path=abc_path
         )
         self.logger.info(f"Export args: {abc_args}")

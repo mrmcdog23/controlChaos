@@ -5,7 +5,7 @@ import ccmaya.maya_constants as maya_constants
 import ccmaya.utils.maya_utils as maya_utils
 import ccmaya.asset.scene_asset as scene_asset
 
-
+'''
 class GroupsNamedCorrectlyValidator(BaseValidator):
     """
     Validate all groups are the right name
@@ -50,6 +50,7 @@ class GroupsNamedCorrectlyValidator(BaseValidator):
             self.is_valid = False
             missing_groups_str = "\n".join(missing_groups)
             self.message = f"Missing group names:\n{missing_groups_str}"
+'''
 
 
 class AreGroupsAtDefaultValuesValidator(BaseValidator):

@@ -61,6 +61,15 @@ class SceneAsset(object):
         """ Get the root node to export the fullpath """
         if not self._geo_grp:
             self._geo_grp = self.find_group(maya_constants.GEO_GRP)
+        if self._geo_grp:
+            return self._geo_grp
+
+        geo_groups = list()
+        for group_name in ["body_grp", "head_grp"]:
+            geo_group = self.find_group(group_name)
+            if geo_group:
+                geo_groups.append(geo_group)
+        self._geo_grp = geo_groups
         return self._geo_grp
 
     @property
@@ -77,6 +86,8 @@ class SceneAsset(object):
         """ Get the root node to export the fullpath """
         if not self._jnt_grp:
             self._jnt_grp = self.find_group(maya_constants.JNT_GRP)
+        if not self._jnt_grp:
+            self._jnt_grp = self.find_group("joints_grp")
         return self._jnt_grp
 
     @property

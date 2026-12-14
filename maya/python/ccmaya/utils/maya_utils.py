@@ -106,9 +106,7 @@ def get_shot_namespaces():
         shot_assets_dict: Dict of published assets
     """
     shot_assets_list = list()
-    shot_assets = cmds.ls("*:GEO")
-    shot_assets.extend(cmds.ls("*:CAM"))
-
+    shot_assets = cmds.ls("*:*.ftrackId")
     for geo_grp in shot_assets:
         is_referenced = cmds.referenceQuery(geo_grp, inr=True)
         if not is_referenced:
