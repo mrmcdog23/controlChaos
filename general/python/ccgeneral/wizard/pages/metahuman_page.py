@@ -37,6 +37,10 @@ class MetahumanPage(BasePublishPage):
         Populate the metahuman files
         """
         metahuman_dir = self.browse_metahuman_wdg.file_path
+        file_names = os.listdir(metahuman_dir)
+        valid_file_names = ["head.dna", "body.dna", "ExportManifest.json"]
+        all_valid = all(name in valid_file_names for name in file_names)
+
         def _is_char_dir(p):
             return all(os.path.exists(os.path.join(p, f)) for f in ("head.dna", "body.dna", "ExportManifest.json"))
 
@@ -91,3 +95,5 @@ class MetahumanPage(BasePublishPage):
             Whether there is text in the description
         """
         return bool(self.browse_metahuman_wdg.file_path)
+
+

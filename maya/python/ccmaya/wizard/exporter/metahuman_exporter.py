@@ -64,7 +64,8 @@ class MetahumanExporter(AssetExporter):
 
         if cmds.objExists("asFitModeManualUpdateFromBuild"):
             cmds.delete("asFitModeManualUpdateFromBuild")
-        cmds.parent("Group", "rig")
+        cmds.rename("Group", "ctrl_group")
+        cmds.parent("ctrl_group", "rig")
 
         # save a temp version of the file to publish
         temp_maya_file = file_utils.temp_file_path("metahuman_publish", extension=".ma")
