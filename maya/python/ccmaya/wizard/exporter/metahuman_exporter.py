@@ -24,13 +24,15 @@ class MetahumanExporter(AssetExporter):
 
         import_options = self.data["import_options"]
         source_folder = self.data["source_folder"]
+        export_name = self.data["export_name"]
+        skeleton_dir = file_utils.join_file_names(source_folder, export_name)
 
         # build the selected character directory
         selected_character = {
-            "bodyDnaPath": f"{source_folder}/body.dna",
-            "mapsDirPath": f"{source_folder}/Maps/",
-            "masksDirPath": f"{source_folder}/Masks/",
-            "headDnaPath": f"{source_folder}/head.dna",
+            "bodyDnaPath": f"{skeleton_dir}/body.dna",
+            "mapsDirPath": f"{skeleton_dir}/Maps/",
+            "masksDirPath": f"{skeleton_dir}/Masks/",
+            "headDnaPath": f"{skeleton_dir}/head.dna",
         }
 
         self.logger.info(f"Selected character: {selected_character}")
@@ -64,7 +66,8 @@ class MetahumanExporter(AssetExporter):
 
         if cmds.objExists("asFitModeManualUpdateFromBuild"):
             cmds.delete("asFitModeManualUpdateFromBuild")
-        cmds.parent("Group", "rig")
+        cmds.rename("Group", "ctrl_group")
+        cmds.parent("ctrl_group", "rig")
 
         # save a temp version of the file to publish
         temp_maya_file = file_utils.temp_file_path("metahuman_publish", extension=".ma")
