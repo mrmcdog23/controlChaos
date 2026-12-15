@@ -24,13 +24,15 @@ class MetahumanExporter(AssetExporter):
 
         import_options = self.data["import_options"]
         source_folder = self.data["source_folder"]
+        export_name = self.data["export_name"]
+        skeleton_dir = file_utils.join_file_names(source_folder, export_name)
 
         # build the selected character directory
         selected_character = {
-            "bodyDnaPath": f"{source_folder}/body.dna",
-            "mapsDirPath": f"{source_folder}/Maps/",
-            "masksDirPath": f"{source_folder}/Masks/",
-            "headDnaPath": f"{source_folder}/head.dna",
+            "bodyDnaPath": f"{skeleton_dir}/body.dna",
+            "mapsDirPath": f"{skeleton_dir}/Maps/",
+            "masksDirPath": f"{skeleton_dir}/Masks/",
+            "headDnaPath": f"{skeleton_dir}/head.dna",
         }
 
         self.logger.info(f"Selected character: {selected_character}")
