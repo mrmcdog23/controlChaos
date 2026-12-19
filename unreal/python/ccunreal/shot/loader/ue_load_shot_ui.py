@@ -78,17 +78,18 @@ class UELoadShotUI(load_shot_ui.LoadShotUI):
         if self.all_usd and self.chk_all_usd.isChecked():
             import_all_usd.import_all_usd_as_stage(self.all_usd)
         else:
-            level_path = self.wdg_ue_import_shot.level_path
-            ue_load_shot.UELoadShot(
-                self.import_files_list,
-                self.data,
-                level_path,
-                self.ls_path,
-                self.anim_dir,
-                self.start_frame,
-                self.end_frame,
-                self.ftshot.fps
-            )
+            additional_data = {
+                "level_path": self.wdg_ue_import_shot.level_path,
+                "ls_path": self.ls_path,
+                "anim_dir": self.anim_dir,
+                "start_frame": self.start_frame,
+                "end_frame": self.end_frame,
+                "fps": self.ftshot.fps,
+                "import_only": False
+            }
+            self.data.update(additional_data)
+
+            ue_load_shot.UELoadShot(self.import_files_list, self.data)
         cc_wrap.notification("Shot successfully built", "shot_built")
 
 

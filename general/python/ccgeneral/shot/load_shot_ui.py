@@ -100,7 +100,7 @@ class LoadShotUI(base_ui.WidgetBase):
         for component_name, component_path in self.ftver.component_to_path.items():
             file_name = os.path.basename(component_path)
 
-            if component_name == "metadata":
+            if component_name == "metadata" and os.path.exists(component_path):
                 self.data = file_utils.read_file(component_path)
                 continue
 

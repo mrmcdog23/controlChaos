@@ -141,8 +141,8 @@ class MayaLoadShotUI(load_shot_ui.LoadShotUI):
         """
         Set the start and end frame animation and time slider
         """
-        start_frame = self.data["start_frame"]
-        end_frame = self.data["end_frame"]
+        start_frame = self.data.get("start_frame", 1)
+        end_frame = self.data.get("end_frame", 100)
         cmds.playbackOptions(min=start_frame, ast=start_frame, max=end_frame, aet=end_frame)
 
 

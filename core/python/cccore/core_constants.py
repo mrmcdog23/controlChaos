@@ -38,3 +38,18 @@ SINGLE_FRAME_SEQUENCE = ["abc", "fbx", "obj", "usd", "json", "mov", "cpio"]
 CACHE_TYPES = ["bgeo.sc", "vdb", "abc", "fbx"]
 
 ASSET_TYPES = ["camera", "prop", "vehicle", "character", "environment"]
+
+
+# extension to image name
+EXT_TO_IMAGE = {
+    "nk": "nuke",
+    "mov": "mov",
+    "txt": "text",
+    "jpg": "image",
+    "exr": "image",
+    "jpeg": "image",
+    "bgeo.sc": "bgeo",
+    "json": "json_icon",
+    "ma": "maya",
+    "batch": "flame",
+}

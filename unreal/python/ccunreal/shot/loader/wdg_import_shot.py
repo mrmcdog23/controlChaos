@@ -94,3 +94,26 @@ class UEWidgetImportShot(base_ui.WidgetBase):
             file_path = item.data(QtCore.Qt.UserRole)
             import_files.append(file_path)
         return import_files
+
+
+class UEMasterWidgetImportShot(UEWidgetImportShot):
+
+    def __init__(self, parent):
+        super().__init__(parent=parent)
+
+    @property
+    def level_path(self):
+        # type: () -> str
+        """
+        Work out the level to create path
+        """
+        level_root = unreal_constants.CC_LEVEL_DIR
+        sequence_name = self.pw.cmb_sequence.currentText()
+        if self.rbn_sequence.isChecked():
+            level_path = f"{level_root}/{sequence_name}/{sequence_name}"
+        elif self.rbn_existing.isChecked():
+            level_path = self.cmb_existing.currentText()
+        else:
+            map_name = self.le_new.text()
+            level_path = f"{level_root}/Custom/{map_name}"
+        return level_path

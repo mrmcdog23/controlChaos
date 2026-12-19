@@ -20,7 +20,7 @@ class UELoadShot(object):
     """
     Load the shot into unreal from its selected asset version
     """
-    def __init__(self, import_file_list, data, level_path, ls_path, anim_dir, start_frame, end_frame, fps):
+    def __init__(self, import_file_list, data):
         # type: (list[str], str, str, str, int, int) -> None
         """
         Args:
@@ -32,12 +32,15 @@ class UELoadShot(object):
         """
         self.import_file_list = import_file_list
         self.data = data
-        self.level_path = level_path
-        self.ls_path = ls_path
-        self.anim_dir = anim_dir
-        self.start_frame = start_frame
-        self.end_frame = end_frame
-        self.fps = fps
+
+        self.level_path = data["level_path"]
+        self.ls_path = data["ls_path"]
+        self.anim_dir = data["anim_dir"]
+        self.start_frame = data["start_frame"]
+        self.end_frame = data["end_frame"]
+        self.fps = data["fps"]
+        self.import_only = data["import_only"]
+
         self.cam_data = dict()
         self.ls = None
         self.imported_obj_paths = list()
@@ -94,7 +97,8 @@ class UELoadShot(object):
 
         # add metadata to the level sequence
         metadata_dict = dict()
-        for key in ["sequence_name", "shot_name", "task_name"]:
+        # TODO: add task name
+        for key in ["sequence_name", "shot_name"]:
             metadata_dict[key] = self.data[key]
         unreal_utils.apply_metadata(metadata_dict, self.ls)
 
@@ -115,7 +119,8 @@ class UELoadShot(object):
         """
         Open the level sequence at the end of the import
         """
-        ue.LevelSequenceEditorBlueprintLibrary.open_level_sequence(self.ls)
+        if not self.import_only:
+            ue.LevelSequenceEditorBlueprintLibrary.open_level_sequence(self.ls)
 
     def animation_import(self):
         """
@@ -218,6 +223,10 @@ class UELoadShot(object):
             anim_sequence_path: Path of the new animation sequence
             asset_key: Name of the actor component
         """
+        if self.import_only:
+            ue.log_warning("Import only not building level sequence")
+            return
+
         ue.log_warning(f"Loading {anim_sequence_path} on {asset_key}")
         actor = self.find_actor_with_label(asset_key)
         if not actor:
@@ -292,6 +301,10 @@ class UELoadShot(object):
         Args:
             fbx_path: Path of the camera fbx file
         """
+        if self.import_only:
+            ue.log_warning("Import only so not loading any camera")
+            return
+
         camera_name = file_data["namespace"]
         editor_subsys = ue.get_editor_subsystem(ue.LevelSequenceEditorSubsystem)
 
@@ -340,7 +353,6 @@ class UELoadShot(object):
         Args:
             fbx_path: Path of the environment fbx file
         """
-        ue.log_warning(f"file_data: {file_data}")
         # import the actor and its fbx path
         self.ftver.asset_version_id = file_data["ftrack_id"]
         asset_fbx_path = file_data["asset_fbx_path"]
@@ -358,6 +370,9 @@ class UELoadShot(object):
         """
         set the focus settings on the camera method
         """
+        if self.import_only:
+            ue.log_warning("No camera to set")
+            return
         ls = ue.LevelSequenceEditorBlueprintLibrary.get_current_level_sequence()
         binding_and_actor = sequencer_utils.find_binding_by_actor_class(ue.CineCameraActor, ls)
         if not binding_and_actor:

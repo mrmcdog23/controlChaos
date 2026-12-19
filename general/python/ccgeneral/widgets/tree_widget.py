@@ -200,7 +200,8 @@ class CCTreeWidget(QtWidgets.QTreeWidget):
         items_text = list()
         for index in range(self.topLevelItemCount()):
             item = self.topLevelItem(index)
-            if checked_only and not item.is_checked:
+            is_checked = item.checkState(FIRST_INDEX) == QtCore.Qt.Checked
+            if checked_only and not is_checked:
                 continue
             items_text.append(item.text(FIRST_INDEX))
         return items_text
