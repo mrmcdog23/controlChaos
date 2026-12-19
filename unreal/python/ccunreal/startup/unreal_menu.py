@@ -60,6 +60,10 @@ def main():
     command = "import ccunreal.asset.ue_asset_loader as ue_asset_loader;ue_asset_loader.launch()"
     create_command(asset_menu, "Asset Loader", command)
 
+    # tag unpublished asset
+    command = "import ccunreal.asset.tag_asset as tag_asset;tag_asset.main()"
+    create_command(asset_menu, "Asset Tagger", command)
+
     # asset menu
     command = "import ccunreal.wizard.ue_asset_publish_wizard as uapw;uapw.main()"
     create_command(asset_menu, "Asset Publisher", command)

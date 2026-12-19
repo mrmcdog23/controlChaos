@@ -1103,21 +1103,6 @@ class FtBase(object):
         return float(self.project['custom_attributes']["fps"][0])
 
     @property
-    def new_ingest(self):
-        # type: () -> float
-        """ The current projects frames per second """
-        return self.project['custom_attributes']["new_ingest"]
-
-    @new_ingest.setter
-    def new_ingest(self, new_ingest):
-        # type: (str) -> None
-        """
-        Set the project name. Validate its on ftrack
-        """
-        self.project['custom_attributes']["new_ingest"] = new_ingest
-        self.commit()
-
-    @property
     def nuke_version(self):
         # type: () -> str
         """ The nuke version of the project """
