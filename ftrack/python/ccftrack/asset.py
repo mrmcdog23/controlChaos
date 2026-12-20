@@ -503,3 +503,18 @@ class FtAsset(FtBase):
         # type: () -> int
         """ The end frame of the asset  """
         return 1
+
+    @property
+    def ue_unpublished_path(self):
+        # type: () -> float
+        """ Get the unreal unpublished asset path """
+        return self.asset_build['custom_attributes']["ue_unpublished_path"]
+
+    @ue_unpublished_path.setter
+    def ue_unpublished_path(self, ue_unpublished_path):
+        # type: (str) -> None
+        """
+        Set the unreal unpublished asset path
+        """
+        self.asset_build['custom_attributes']["ue_unpublished_path"] = ue_unpublished_path
+        self.commit()

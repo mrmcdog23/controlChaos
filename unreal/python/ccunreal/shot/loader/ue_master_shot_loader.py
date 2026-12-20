@@ -32,10 +32,14 @@ class UEMasterShotLoader(master_shot_loader.BaseMasterShotLoader):
 
     @property
     def sequence_name(self):
+        # type: () -> str
+        """ The selected sequence name """
         return self.cmb_sequence.currentText()
 
     @property
     def shot_name(self):
+        # type: () -> str
+        """ The selected shot name """
         return self.cmb_shot.currentText()
 
     @property
@@ -51,26 +55,34 @@ class UEMasterShotLoader(master_shot_loader.BaseMasterShotLoader):
 
     @property
     def ls_path(self):
+        # type: () -> str
+        """ The level sequence to build """
         ls_name = f"{self.sequence_name}_{self.shot_name}_01"
         return ue.Paths.combine([self.ls_dir, ls_name])
 
     @property
     def anim_dir(self):
+        # type: () -> str
+        """ Path of the animation directory """
         return ue.Paths.combine([self.ls_dir, "Anim"])
 
     def import_files(self):
         """
         Import cameras into unreal
         """
-        for task_item in self.task_items:
-            if task_item.checkState(0) == QtCore.Qt.Unchecked:
+        for index in range(self.tw_components.topLevelItemCount()):
+            version_item = self.tw_components.topLevelItem(index)
+
+            # skip if the item is unchecked
+            if version_item.checkState(0) == QtCore.Qt.Unchecked:
                 continue
 
-            component_path = self.av_to_metadata.get(task_item.asset_version_id)
-            if not component_path:
+            # get the metadata path from the component id
+            metadata_path = self.av_to_metadata[version_item.asset_version_id]
+            if not metadata_path:
                 continue
 
-            data = file_utils.read_file(component_path)
+            data = file_utils.read_file(metadata_path)
             additional_data = {
                 "sequence_name": self.sequence_name,
                 "shot_name": self.shot_name,
@@ -84,7 +96,7 @@ class UEMasterShotLoader(master_shot_loader.BaseMasterShotLoader):
             }
             data.update(additional_data)
 
-            ue_load_shot.UELoadShot([task_item.component_path], data)
+            ue_load_shot.UELoadShot([version_item.component_path], data)
     cc_wrap.notification("Shot successfully built", "shot_built")
 
 

@@ -667,6 +667,12 @@ class FtAssetVersion(FtBase):
         if thumbnail_path:
             self.asset_version.create_thumbnail(thumbnail_path)
 
+    @property
+    def ue_unpublished_path(self):
+        # type: () -> str
+        """ Get the unreal unpublishes asset path """
+        return self.asset_build['custom_attributes']["ue_unpublished_path"]
+
     def display_parameters(self, component_name, source_path):
         # type: (str, str) -> collections.OrderedDict
         """

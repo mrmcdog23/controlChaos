@@ -134,7 +134,30 @@ class UELoadShot(object):
                 self.cam_data = file_data
 
             elif file_data["is_skeleton_mesh"]:
-                self.import_skeleton_mesh_animation(fbx_path, file_data)
+                # get the maya animation directory
+                namespace = file_data["namespace"]
+                anim_folders = [self.anim_dir, namespace, f"maya_{namespace}"]
+                maya_anim_dir = ue.Paths.combine(anim_folders)
+
+                # import the maya animation
+                self.import_skeleton_mesh_animation(
+                    fbx_path,
+                    maya_anim_dir,
+                    file_data
+                )
+
+                # check if there is an unreal assets path
+                if self.ftver.ue_unpublished_path:
+                    skeleton = ue.load_asset(self.ftver.ue_unpublished_path)
+                    ue_anim_dir = ue.Paths.combine([self.anim_dir, namespace])
+
+                    # import the animation into the directory of the unreal asset
+                    self.import_skeleton_mesh_animation(
+                        fbx_path,
+                        ue_anim_dir,
+                        file_data,
+                        skeleton=skeleton
+                    )
             else:
                 self.import_static_mesh(file_data)
 
@@ -157,51 +180,62 @@ class UELoadShot(object):
         asset_importer.import_asset()
         return asset_importer.skeleton, asset_importer.skeleton_mesh
 
-    def import_skeleton_mesh_animation(self, fbx_path, file_data):
-        # type: (str) -> None
+    def import_skeleton_mesh_animation(self, fbx_path, anim_dir, file_data, skeleton=None):
+        # type: (str, str, dict, Optional[ue.Skeleton]) -> None
         """
         Import the actor with the animation
 
         Args:
             fbx_path: Path of the fbx file to import
+            anim_dir: Directory to save the animation to
+            file_data: Data of the animation to import
+            skeleton: The skeleton to use to load the animation on to
         """
         ue.log_warning(f"Importing animation path: {file_data}")
-        # import the actor and its fbx path
-        skeleton, skeleton_mesh = self.import_skeleton_asset(file_data)
-        if not skeleton:
-            raise Exception(f"No skeleton found for {file_data}")
 
+        # import the actor and its fbx path
+        if not skeleton:
+            skeleton, skeleton_mesh = self.import_skeleton_asset(file_data)
+            if not skeleton:
+                raise Exception(f"No skeleton found for {file_data}")
+
+        # import animation on to the unreal rig
         ue.log_warning(f"Importing animation path: {fbx_path}")
-        anim_importer = cache_importer.CacheImporter(self.anim_dir, fbx_path)
+        anim_importer = cache_importer.CacheImporter(anim_dir, fbx_path)
         try:
             anim_importer.import_animation(skeleton=skeleton)
         except RuntimeError:
             pass
         
         # get the object path to its type and remove the other asset types
-        ue.log_warning(f"Searching for sequence: {self.anim_dir}")
+        ue.log_warning(f"Searching for sequence: {anim_dir}")
         anim_sequences = unreal_utils.get_objects_of_type_from_dir(
-            self.anim_dir, unreal_constants.ANIM_SEQUENCE)
+            anim_dir, unreal_constants.ANIM_SEQUENCE)
         ue.log_warning(f"Found sequences: {anim_sequences}")
 
         # get the actor name and version
         actor_name = file_data["namespace"]
+        if "maya_" in anim_dir:
+            actor_name = f"maya_{actor_name}"
         version_num = self.data["version_num"]
 
         # get the import animation sequence path
         new_name_clip_path = None
         for anim_sequence in anim_sequences:
             if anim_sequence in self.imported_anim_sequences:
+                ue.log_warning(f"Already imported: {anim_sequence}")
                 continue
+
             if actor_name in anim_sequence:
                 # rename the clip to make it clean
                 clip_name = f"{actor_name}_v{str(version_num).zfill(3)}"
-                new_name_clip_path = ue.Paths.combine([self.anim_dir, clip_name])
+                new_name_clip_path = ue.Paths.combine([anim_dir, clip_name])
                 ue.log_warning(f"Renamed: {anim_sequence} -> {new_name_clip_path}")
 
                 # rename clip
                 ue.EditorAssetLibrary.rename_asset(anim_sequence, new_name_clip_path)
-                self.imported_anim_sequences.append(new_name_clip_path)
+                new_name_clip = ue.load_asset(new_name_clip_path)
+                self.imported_anim_sequences.append(new_name_clip.get_path_name())
                 break
 
         if not new_name_clip_path:

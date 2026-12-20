@@ -14,69 +14,59 @@ class FTrackData:
         self.asset_version = component["version"]
         self.asset_version_id = self.asset_version["id"]
         self.version_num = self.asset_version['version']
+        self.version_padded = str(self.version_num).zfill(3)
         self.task_name = self.asset_version["task"]["name"]
         self.category = self.asset_version["asset"]['type']['name']
         self.location = file_utils.get_component_path(component)
         self.filename = os.path.basename(self.location)
+        self.item_key = f"{self.component_name}_{self.task_name}"
 
 
-class TaskItem(QtWidgets.QTreeWidgetItem):
+class VersionItem(QtWidgets.QTreeWidgetItem):
     """
-    The task item tree widget
+    Version item that is the parent
     """
-    FILENAME_INDEX = 0
-
-    def __init__(self, component, icon_path, exists, asset_version_id, component_path):
-        # type: (Any, str, bool) -> None
-        """
-        Args:
-            component: The ftrack component
-            icon_path: Path of the icon
-            exists: True if it already exists in the scene
-        """
-        super().__init__()
-        self.ftdata = FTrackData(component)
-        self.exists = exists
-        self.asset_version_id = asset_version_id
-        self.component_path = component_path
-        item_colour = QtGui.QColor("#7fff00")
-
-        version_padded = str(self.ftdata.version_num).zfill(3)
-        version_str = f"v{version_padded}"
-        # populate column the information
-        info = [self.ftdata.filename,
-                self.ftdata.task_name,
-                version_str
-                ]
-        for index, text in enumerate(info):
-            self.setText(index, str(text))
-            #if not exists:
-            #    self.setForeground(index, item_colour)
-
-        # check the icon and checked
-        self.setIcon(self.FILENAME_INDEX, QtGui.QIcon(icon_path))
-        self.setCheckState(self.FILENAME_INDEX, QtCore.Qt.Unchecked)
-
-
-class ComponentItem(QtWidgets.QTreeWidgetItem):
-    """
-    Component item that is the parent
-    """
-    def __init__(self, component_name):
+    def __init__(self, component_name, task_name):
         super().__init__()
         self.task_to_latest = dict()
         self.setText(0, component_name)
+        self.setText(1, task_name)
+        self.setCheckState(0, QtCore.Qt.Checked)
+        self.cmb_versions = QtWidgets.QComboBox()
 
-    def add_version(self, task_name, version):
-        # type: (str, int) -> None
+    def update_data(self, ftdata):
+        # type: (FTrackData) -> None
         """
-        Add the version number to the task name list
+        Update the version to data dictionary
 
         Args:
-            task_name: Name of the version task
-            version: The version number to add
+            ftdata: The selected item data
         """
-        versions = self.task_to_latest.get(task_name, list())
-        versions.append(version)
-        versions.sort()
-        self.task_to_latest[task_name] = versions
+        self.version_padded = ftdata.version_padded
+        self.task_to_latest[self.version_padded] = ftdata
+
+    @property
+    def version_numbers(self):
+        # type: () -> list[str]
+        """ Sort all the versions and return in reverse """
+        version_nums = list(self.task_to_latest.keys())
+        version_nums.sort()
+        version_nums.reverse()
+        return version_nums
+
+    @property
+    def component_path(self):
+        # type: () -> str
+        """ Path of the component """
+        selected_version = self.cmb_versions.currentText()
+        ftdata = self.task_to_latest[selected_version]
+        return ftdata.location
+
+    @property
+    def asset_version_id(self):
+        # type: () -> str
+        """ Current ftrack asset id """
+        selected_version = self.cmb_versions.currentText()
+        ftdata = self.task_to_latest[selected_version]
+        return ftdata.asset_version_id
+

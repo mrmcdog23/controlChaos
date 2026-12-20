@@ -60,6 +60,10 @@ def main():
     command = "import ccunreal.asset.ue_asset_loader as ue_asset_loader;ue_asset_loader.launch()"
     create_command(asset_menu, "Asset Loader", command)
 
+    # tag unpublished asset
+    command = "import ccunreal.asset.tag_asset as tag_asset;tag_asset.main()"
+    create_command(asset_menu, "Asset Tagger", command)
+
     # asset menu
     command = "import ccunreal.wizard.ue_asset_publish_wizard as uapw;uapw.main()"
     create_command(asset_menu, "Asset Publisher", command)
@@ -81,6 +85,9 @@ def main():
 
     command = "import ccunreal.shot.loader.ue_load_shot_ui as ue_load_shot_ui;ue_load_shot_ui.main()"
     create_command(shot_menu, "Import Unreal Shot", command)
+
+    command = "import ccunreal.shot.loader.ue_master_shot_loader as umsl;umsl.main()"
+    create_command(shot_menu, "Master Shot Loader", command)
 
     command = "import ccunreal.wizard.level_sequence_wizard as lsw;lsw.main()"
     create_command(shot_menu, "Publish Level Sequence", command)
